@@ -1,0 +1,17 @@
+// 작업실: 시차, 루피, 면적, 컨테이너, 날짜 도구
+{
+const $=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0'),fm=m=>{m=((m%1440)+1440)%1440;return pad(m/60|0)+':'+pad(m%60)},num=v=>parseFloat(String(v).replace(/[^\d.]/g,''))||0;
+const off=z=>{const d=new Date(),p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(d).map(x=>[x.type,+x.value]));return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(d/6e4)*6e4)/6e4)};
+const wk=(el,s,label,col)=>{s=((s%1440)+1440)%1440;const L=[[s,Math.min(1440,s+540)]];if(s+540>1440)L.push([0,s-900]);el.innerHTML=L.map(([a,b])=>`<i style="left:${a/14.4}%;width:${(b-a)/14.4}%;background:${col}"></i>`).join('')+`<b style="left:calc(${L[0][0]/14.4}% + 10px)">${label}</b>`};
+function time(){const m=+$('r').value,df=off($('tz').value)-540,o=m+df,ci=$('tz').selectedOptions[0].text;$('t1').textContent=fm(m);$('t2').textContent=fm(o);wk($('d1'),540,'서울 근무 시간','#4f7fc4');wk($('d2'),540-df,ci.split(' ').pop()+' 근무 시간','#c8402f');
+const w=x=>{x=((x%1440)+1440)%1440;return x>=540&&x<1080},day=o<0?' (상대는 아직 전날)':o>=1440?' (상대는 벌써 다음 날)':'';$('t3').textContent=(w(m)&&w(o)?'둘 다 근무 중. 전화해도 괜찮아요.':w(o)?'상대만 근무 중. 서울은 근무 시간 밖.':w(m)?'상대는 근무 시간 밖. 메일로 하세요.':'둘 다 쉬는 시간. 나중에 하세요.')+day}
+$('r').oninput=$('tz').onchange=time;{const d=new Date();$('r').value=Math.round((((d.getUTCHours()+9)%24)*60+d.getUTCMinutes())/10)*10}time();
+const kr=n=>{const a=Math.floor(n/1e8),b=Math.floor(n%1e8/1e4),c=Math.floor(n%1e4);return[a&&a.toLocaleString()+'억',b&&b.toLocaleString()+'만',c&&c.toLocaleString()].filter(Boolean).join(' ')||'0'};
+function rup(){const n=num($('rp').value),f=x=>+x.toFixed(2)+'';$('r1').textContent=n>=1e7?f(n/1e7)+' 크로르':n>=1e5?f(n/1e5)+' 라크':n.toLocaleString();$('r2').textContent=`인도식 ${n.toLocaleString('en-IN')} / 한국식 ${kr(n)} 루피`}$('rp').oninput=rup;rup();
+const A=[['p1',1],['p2',3.305785],['p3',35.5832]],ar=k=>{const v=num($(A[k][0]).value)/A[k][1];A.forEach(([i,f],j)=>{if(j!==k)$(i).value=(v*f).toLocaleString('ko-KR',{maximumFractionDigits:1})})};A.forEach(([i],k)=>$(i).oninput=()=>ar(k));ar(0);
+const BX=[['20피트',589,235,239],['40피트',1203,235,239],['40피트 하이큐브',1203,235,269]];
+function box(){const d=['x','y','z'].map(i=>num($(i).value));$('ct').innerHTML=BX.map(([n,...c])=>{let best=0;if(d.every(v=>v>0))for(const[a,b,e]of[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]])best=Math.max(best,Math.floor(c[0]/d[a])*Math.floor(c[1]/d[b])*Math.floor(c[2]/d[e]));const w=c[0]/1203*200,h=c[2]/269*30;return`<div><span>${n}</span><svg viewBox="0 0 200 32" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><rect x="0" y="${31-h}" width="${w}" height="${h}" fill="#c8402f"/>${Array.from({length:Math.floor(w/7)},(_,i)=>`<path d="M${4+i*7} ${33-h}V29" stroke="#00000040" stroke-width="2"/>`).join('')}</svg><b>${best.toLocaleString()}상자</b></div>`}).join('')}
+['x','y','z'].forEach(i=>$(i).oninput=box);box();
+function date(){const v=$('dt').value;if(!v){$('d3').textContent='';$('d4').textContent='날짜를 고르세요.';return}const[y,m,d]=v.split('-').map(Number),D=new Date(y,m-1,d);$('d3').textContent=`${d} ${D.toLocaleString('en',{month:'short'})} ${y}`;$('d4').textContent=d<=12&&d!==m?`숫자로 ${pad(d)}/${pad(m)}만 쓰면 인도에선 ${m}월 ${d}일, 미국에선 ${d}월 ${m}일.`:'달을 글자로 쓰면 어디서든 같은 날.'}
+{const n=new Date();$('dt').value=`${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`}$('dt').oninput=date;date();
+}
